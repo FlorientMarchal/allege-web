@@ -203,10 +203,18 @@ svg.chart text.gdl{fill:var(--prot);font-weight:700}
 .src a{display:block;overflow-wrap:anywhere}
 .ob{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .lnk{background:none;border:0;color:var(--prot);font-weight:600;padding:8px;align-self:center}
+.acctrow,#acctrow{display:flex;justify-content:flex-end;margin-bottom:-6px}
+.acct{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:99px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--fill);color:var(--ink);white-space:nowrap}
+.acct i{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.acct.on{background:var(--accent-soft)}.acct.on i{background:var(--accent)}
+.acct.off{background:#FFEDD5;color:#9A3412}.acct.off i{background:#FF9500}
+.acct.warn i{background:#FF3B30}
+@media (prefers-color-scheme:dark){.acct.off{background:#3a2a12;color:#FDBA74}}
 @media (min-width:900px){
   body{padding-left:232px}
   body.onb{padding-left:0}
   #app{max-width:1080px;padding:32px 36px 48px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;align-content:start}
+  #app>#acctrow{grid-column:1/-1;margin-bottom:-14px}
   #app>.top,#app>.seg,#app>.chips,#app>.banner,#app>.tip,#app>p,#app>.hero,#app>section.hero,#app>.ob{grid-column:1/-1}
   #app>.ob{grid-column:1/-1;max-width:560px;margin:0 auto;width:100%}
   #app>.card:has(>.hero){grid-column:1/-1}
@@ -576,7 +584,8 @@ var SB_URL='https://kobgyhugbyiinhkvenuy.supabase.co',SB_KEY='sb_publishable_syF
 try{sb.cfg=JSON.parse(localStorage.getItem(SBK)||'null')}catch(e){}
 sb.cfg=Object.assign({},sb.cfg,{url:SB_URL,key:SB_KEY});
 function sbLib(){return new Promise(function(ok,no){if(window.supabase)return ok();var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
-function sbLabel(){var el=document.getElementById('sbSt');if(!el)return;el.textContent=!sb.cfg?'Non configuré.':sb.state==='ok'?'Connecté : '+(sb.user&&sb.user.email||'')+'. Tes données sont synchronisées.':sb.state==='err'?'Erreur de connexion ou de synchronisation.':sb.user?'Synchronisation…':'Configuré. Connecte-toi avec ton e-mail.'}
+function sbLabel(){try{acctChip()}catch(e){}
+  var el=document.getElementById('sbSt');if(!el)return;el.textContent=!sb.cfg?'Non configuré.':sb.state==='ok'?'Connecté : '+(sb.user&&sb.user.email||'')+'. Tes données sont synchronisées.':sb.state==='err'?'Erreur de connexion ou de synchronisation.':sb.user?'Synchronisation…':'Configuré. Connecte-toi avec ton e-mail.'}
 async function sbConnect(){
   if(!sb.cfg)return;
   try{
@@ -616,7 +625,7 @@ function sbSettingsHTML(){
 }
 async function sbAction(a){
   try{
-    if(a==='sbout'){if(sb.c)await sb.c.auth.signOut();sb.user=null;sb.ready=false;sb.state='off';toast('Déconnecté');return}
+    if(a==='sbout'){if(sb.c)await sb.c.auth.signOut();sb.user=null;sb.ready=false;sb.state='off';closeSheet();acctChip();toast('Déconnecté');return}
     var mail=$('#sbMail').value.trim(),pw=$('#sbPass').value;
     if(!/^\S+@\S+\.\S+$/.test(mail)){toast('E-mail invalide');return}
     if(pw.length<8){toast('Mot de passe : 8 caractères minimum');return}
@@ -1070,6 +1079,25 @@ function renderAccountStep(){
    '<section class="card"><b>Objectif quotidien : '+f0(pl.target)+' kcal et '+f0(pl.pt)+' g de protéines.</b><div class="small muted">Perte estimée : environ '+f1(pl.weekly)+' kg par semaine au début.</div></section>'+
    '<section class="card"><h2>Crée ton compte</h2><p class="muted small">Pour retrouver tes données sur ton téléphone et ton ordinateur, et ne jamais les perdre.</p>'+authFields()+
    '<button class="btn primary block" data-a="sbup">Créer mon compte</button><button class="btn block" data-a="sbin">J’ai déjà un compte</button><button class="lnk" data-a="skipacct">Continuer sans compte</button></section></div>';
+}
+function acctChip(){
+  var t=document.querySelector('#app .top');if(!t||!S.profile||ob.acct)return;
+  var old=document.getElementById('acctrow');if(old)old.remove();
+  var b=document.createElement('button');b.id='acct';b.type='button';b.dataset.a='acct';
+  var on=!!sb.user,bad=sb.state==='err';
+  b.className='acct '+(on?(bad?'warn':'on'):'off');
+  b.setAttribute('aria-label',on?'Compte connecté : '+(sb.user.email||''):'Non connecté. Se connecter');
+  b.innerHTML='<i></i>'+(on?(bad?'Erreur de synchro':'Connecté'):'Non connecté');
+  var row=document.createElement('div');row.id='acctrow';row.appendChild(b);t.parentNode.insertBefore(row,t);
+}
+function openAcct(){
+  if(sb.user){
+    openSheet('<div class="row sb"><button class="btn sm" data-a="close">Fermer</button></div><h2>Ton compte</h2>'+
+     '<div class="card"><div class="row sb"><span>E-mail</span><b>'+esc(sb.user.email||'')+'</b></div><div class="row sb"><span>Synchronisation</span><b>'+(sb.state==='err'?'En échec':sb.state==='sync'?'En cours…':'Active')+'</b></div></div>'+
+     '<p class="muted small">Tes données sont enregistrées sur ton compte et retrouvées sur tes autres appareils.</p><button class="btn block" data-a="sbout">Se déconnecter</button>');
+  }else{
+    openSheet('<div class="row sb"><button class="btn sm" data-a="close">Fermer</button></div><h2>Tu n’es pas connecté</h2><p class="muted small">Tes données ne sont que sur cet appareil. Connecte-toi ou crée un compte pour les retrouver partout.</p>'+authFields()+'<div class="grid2"><button class="btn primary" data-a="sbin">Se connecter</button><button class="btn" data-a="sbup">Créer le compte</button></div>');
+  }
 }
 function openLogin(){
   openSheet('<div class="row sb"><button class="btn sm" data-a="close">Fermer</button></div><h2>Se connecter</h2><p class="muted small">Avec le compte créé dans Allège. Tes données seront récupérées.</p>'+authFields()+'<button class="btn primary block" data-a="sbin">Se connecter</button>');
@@ -1628,6 +1656,7 @@ function render(){
   ({aujourdhui:renderToday,recettes:renderRecipes,suivi:renderProgress,methode:renderMethod,preuves:renderEvidence})[tab]();
   var fb=$('#fab');if(fb)fb.style.display=(tab==='aujourdhui')?'':'none';
   checkBadges();
+  acctChip();
 }
 function route(){closeSheet();var h=location.hash.replace('#','');tab=TABS.indexOf(h)>-1?h:'aujourdhui';render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
@@ -1721,6 +1750,7 @@ document.addEventListener('click',function(ev){
   }
   else if(a==='sbin'||a==='sbup'||a==='sbout'){sbAction(a);return}
   else if(a==='loginopen'){openLogin();return}
+  else if(a==='acct'){openAcct();return}
   else if(a==='skipacct'){ob.acct=false;render();return}
   else if(a==='export'){var j=JSON.stringify(S);$('#xfer').value=j;try{navigator.clipboard.writeText(j).then(function(){toast('Copié dans le presse-papiers')},function(){toast('Sélectionne le texte et copie-le')})}catch(e){toast('Sélectionne le texte et copie-le')}}
   else if(a==='import'){
