@@ -2,10 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://kobgyhugbyiinhkvenuy.supabase.co https://world.openfoodfacts.org; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Allège</title>
 <meta name="claude:search" content="Allège est une application de suivi pour perdre du poids quand on manque de temps. On y règle un objectif de calories et de protéines, on ajoute ses repas en un geste, on note poids, pas et séances de musculation, puis on suit la courbe de poids lissée. Elle ressemble à un carnet de suivi nutrition mobile (type compteur de calories) avec un onglet méthode et un onglet sources scientifiques.">
 <meta name="theme-color" content="#F2F2F7">
+<meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Allège">
@@ -16,28 +18,28 @@
 /* Design inspiré des conventions iOS : fond groupé, cartes arrondies sans bordure, grand titre,
    contrôles segmentés, barre d'onglets translucide, feuilles modales avec poignée. */
 :root{
-  --bg:#F2F2F7; --surface:#FFFFFF; --ink:#000000; --muted:#6C6C70; --line:rgba(60,60,67,.16);
+  --bg:#F2F2F7; --surface:#FFFFFF; --ink:#000000; --muted:#5C5C60; --line:rgba(60,60,67,.16);
   --fill:rgba(118,118,128,.12); --fill2:rgba(118,118,128,.2);
-  --accent:#248A3D; --accent-ink:#FFFFFF; --accent-soft:rgba(52,199,89,.15); --ring:#34C759;
-  --prot:#007AFF; --prot-soft:rgba(0,122,255,.12);
-  --good:#248A3D; --warn:#C93400; --bad:#D70015;
+  --accent:#1C7432; --accent-ink:#FFFFFF; --accent-soft:rgba(52,199,89,.15); --ring:#34C759;
+  --prot:#005FC5; --prot-soft:rgba(0,122,255,.12);
+  --good:#1C7432; --warn:#C93400; --bad:#D70015;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif;
   --r:14px; color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#000000; --surface:#1C1C1E; --ink:#FFFFFF; --muted:#98989F; --line:rgba(84,84,88,.55);
+    --bg:#000000; --surface:#1C1C1E; --ink:#FFFFFF; --muted:#A5A5AB; --line:rgba(84,84,88,.55);
     --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.36);
     --accent:#30D158; --accent-ink:#000000; --accent-soft:rgba(48,209,88,.2); --ring:#30D158;
-    --prot:#0A84FF; --prot-soft:rgba(10,132,255,.2);
+    --prot:#5AAEFF; --prot-soft:rgba(10,132,255,.2);
     --good:#30D158; --warn:#FF9F0A; --bad:#FF453A; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#000000; --surface:#1C1C1E; --ink:#FFFFFF; --muted:#98989F; --line:rgba(84,84,88,.55);
+  --bg:#000000; --surface:#1C1C1E; --ink:#FFFFFF; --muted:#A5A5AB; --line:rgba(84,84,88,.55);
   --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.36);
   --accent:#30D158; --accent-ink:#000000; --accent-soft:rgba(48,209,88,.2); --ring:#30D158;
-  --prot:#0A84FF; --prot-soft:rgba(10,132,255,.2);
+  --prot:#5AAEFF; --prot-soft:rgba(10,132,255,.2);
   --good:#30D158; --warn:#FF9F0A; --bad:#FF453A; color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -48,6 +50,7 @@ button{cursor:pointer;-webkit-appearance:none;appearance:none}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--prot) 70%,transparent);outline-offset:2px;border-radius:10px}
 h1,h2,h3{line-height:1.15;text-wrap:balance}
 a{color:var(--prot);text-decoration:none}
+.src a,a.small{display:inline-block;padding:5px 0}
 #app{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;min-height:100%}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding-top:6px}
 .top>div:first-child{display:flex;flex-direction:column}
@@ -204,7 +207,7 @@ svg.chart text.gdl{fill:var(--prot);font-weight:700}
 .ob{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .lnk{background:none;border:0;color:var(--prot);font-weight:600;padding:8px;align-self:center}
 .acctrow,#acctrow{display:flex;justify-content:flex-end;margin-bottom:-6px}
-.acct{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:99px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--fill);color:var(--ink);white-space:nowrap}
+.acct{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:99px;padding:9px 14px;min-height:36px;font-size:13px;font-weight:600;background:var(--fill);color:var(--ink);white-space:nowrap}
 .acct i{width:9px;height:9px;border-radius:50%;background:var(--muted)}
 .acct.on{background:var(--accent-soft)}.acct.on i{background:var(--accent)}
 .acct.off{background:#FFEDD5;color:#9A3412}.acct.off i{background:#FF9500}
@@ -551,7 +554,51 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 /* ---------- Données ---------- */
 var storageOK=true;
 function load(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){storageOK=false;return null}}
-var S=load()||{v:1,profile:null,days:{},favs:[]};
+/* ---------- Validation des données (stockage local, import, compte) ----------
+   Toute donnée venant de l’extérieur est remise au bon type et bornée avant usage. */
+function cNum(v,lo,hi,dflt){var n=typeof v==='number'?v:(typeof v==='string'&&v.trim()!==''?Number(v.replace(',','.')):NaN);return(isFinite(n)&&n>=lo&&n<=hi)?n:dflt}
+function cStr(v,max){return typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,max):''}
+function cDate(v){return(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v))?v:null}
+function cEntry(e){
+  if(!e||typeof e!=='object')return null;
+  var o={id:/^[A-Za-z0-9_-]{1,32}$/.test(e.id)?e.id:uid(),name:cStr(e.name,120)||'Aliment'};
+  ['kcal','p','c','f','fib','g'].forEach(function(k){o[k]=cNum(e[k],0,100000,0)});
+  o.al=cNum(e.al,0,2000,0);o.fv=cNum(e.fv,0,100,0);
+  if(e.me!=null)o.me=cNum(e.me,0.1,3,1);
+  o.nova=cNum(e.nova,1,4,1);o.rm=cNum(e.rm,0,100000,0);o.pm=cNum(e.pm,0,100000,0);o.hp=!!e.hp;
+  if(e.fid==='off')o.fid='off';else if(Number.isInteger(e.fid)&&e.fid>=0&&e.fid<FOODS.length)o.fid=e.fid;
+  if(['bf','lunch','dinner','snack'].indexOf(e.meal)>-1)o.meal=e.meal;
+  return o;
+}
+function cEntries(a,max){return(Array.isArray(a)?a:[]).slice(0,max).map(cEntry).filter(Boolean)}
+function cleanState(o){
+  if(!o||typeof o!=='object'||Array.isArray(o))return null;
+  var r={v:1,profile:null,days:{},favs:cEntries(o.favs,60)};
+  var p=o.profile;
+  if(p&&typeof p==='object'){
+    var q={sex:p.sex==='m'?'m':'f',age:cNum(p.age,18,120,35),height:cNum(p.height,100,250,170),weight:cNum(p.weight,30,400,80),goal:cNum(p.goal,30,400,70),
+      activity:ACT[p.activity]?p.activity:'low',pace:PACE[p.pace]?p.pace:'standard',steps0:cNum(p.steps0,0,100000,0),start:cDate(p.start)||todayK(),adj:cNum(p.adj,-500,500,0),
+      diet:['omni','flexi','vege','vegan'].indexOf(p.diet)>-1?p.diet:'omni',burnShare:[0,25,50,75,100].indexOf(Number(p.burnShare))>-1?Number(p.burnShare):50,mode:p.mode==='kcal'?'kcal':'points'};
+    var wg=cNum(p.waterGoal,500,6000,null);if(wg)q.waterGoal=Math.round(wg);
+    r.profile=q;
+  }
+  var days=(o.days&&typeof o.days==='object')?o.days:{};
+  Object.keys(days).slice(0,4000).forEach(function(k){
+    if(!cDate(k))return;var d=days[k];if(!d||typeof d!=='object')return;
+    r.days[k]={entries:cEntries(d.entries,300),steps:cNum(d.steps,0,200000,null),workout:d.workout===true,weight:cNum(d.weight,30,400,null),sleep:cNum(d.sleep,0,24,null),
+      burn:cNum(d.burn,0,3000,null),waist:cNum(d.waist,30,250,null),fvx:cNum(d.fvx,0,50,0),water:cNum(d.water,0,20000,0)};
+  });
+  r.combos=(Array.isArray(o.combos)?o.combos:[]).slice(0,100).map(function(c){
+    if(!c||typeof c!=='object')return null;var it=cEntries(c.items,40);if(!it.length)return null;
+    return{id:/^[A-Za-z0-9_-]{1,32}$/.test(c.id)?c.id:uid(),name:cStr(c.name,80)||'Repas',items:it};
+  }).filter(Boolean);
+  r.badges={};if(o.badges&&typeof o.badges==='object')Object.keys(o.badges).slice(0,60).forEach(function(k){if(/^[a-z0-9]{2,12}$/.test(k)&&cDate(o.badges[k]))r.badges[k]=o.badges[k]});
+  r.chDone={};if(o.chDone&&typeof o.chDone==='object')Object.keys(o.chDone).slice(0,200).forEach(function(k){if(cDate(k))r.chDone[k]=1});
+  if(o.chal&&typeof o.chal==='object'&&cDate(o.chal.wk))r.chal={wk:o.chal.wk,i:cNum(o.chal.i,0,50,0)};
+  r.recipesAdded=cNum(o.recipesAdded,0,100000,0);r.badgesInit=o.badgesInit?1:0;r.updatedAt=cNum(o.updatedAt,0,4102444800000,0);
+  return r;
+}
+var S=cleanState(load())||{v:1,profile:null,days:{},favs:[]};
 function save(){S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}cloudPush();sbPush()}
 /* ---------- Synchronisation (base de données de la page publiée, privée à ton compte) ---------- */
 var cloud={db:null,base:'',ready:false,last:{},t:null,state:'off'};
@@ -583,7 +630,7 @@ var SBK='allege_sb',sb={cfg:null,c:null,user:null,state:'off',t:null,ready:false
 var SB_URL='https://kobgyhugbyiinhkvenuy.supabase.co',SB_KEY='sb_publishable_syFqzSqfYPKad6VmLbORlQ_FHT8wYW5';
 try{sb.cfg=JSON.parse(localStorage.getItem(SBK)||'null')}catch(e){}
 sb.cfg=Object.assign({},sb.cfg,{url:SB_URL,key:SB_KEY});
-function sbLib(){return new Promise(function(ok,no){if(window.supabase)return ok();var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+function sbLib(){return new Promise(function(ok,no){if(window.supabase)return ok();var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js';sc.integrity='sha384-V+KTTH5qFQ2FKXkwDJbJkd5KhuoOBeWMCGwL6IS/ahG129RyLqS6OGJVfo2DPCyJ';sc.crossOrigin='anonymous';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
 function sbLabel(){try{acctChip()}catch(e){}
   var el=document.getElementById('sbSt');if(!el)return;el.textContent=!sb.cfg?'Non configuré.':sb.state==='ok'?'Connecté : '+(sb.user&&sb.user.email||'')+'. Tes données sont synchronisées.':sb.state==='err'?'Erreur de connexion ou de synchronisation.':sb.user?'Synchronisation…':'Configuré. Connecte-toi avec ton e-mail.'}
 async function sbConnect(){
@@ -601,7 +648,7 @@ async function sbPull(){
     sb.state='sync';sbLabel();
     var r=await sb.c.from('allege_state').select('data,updated_at').maybeSingle();
     if(r.error)throw r.error;
-    var remote=r.data&&r.data.data,rt=r.data?Date.parse(r.data.updated_at):0;
+    var remote=r.data&&cleanState(r.data.data),rt=r.data?Date.parse(r.data.updated_at):0;
     if(remote&&remote.days&&((remote.updatedAt||rt)>(S.updatedAt||0))){S=remote;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};sb.ready=true;sb.state='ok';route();toast('Données récupérées depuis Supabase')}
     else{sb.ready=true;if(S.profile)sbPush(true);else sb.state='ok'}
   }catch(e){sb.state='err'}
@@ -647,12 +694,12 @@ async function cloudInit(){
     var meta=await db.doc(cloud.base+'meta').get();
     if(meta.metadata&&meta.metadata.fromCache&&!meta.exists){cloud.state='err';return}
     if(meta.exists&&(meta.data().updatedAt||0)>(S.updatedAt||0)){
-      var md=meta.data(),core=JSON.parse(md.j),days={};
+      var md=meta.data(),core=JSON.parse(md.j),days={};if(!Array.isArray(md.months))throw 0;
       for(var i=0;i<md.months.length;i++){
         var sn=await db.doc(cloud.base+md.months[i]).get();
         if(sn.exists){var j=sn.data().j;cloud.last[md.months[i]]=j;Object.assign(days,JSON.parse(j))}
       }
-      core.days=days;core.updatedAt=md.updatedAt;S=core;
+      core.days=days;core.updatedAt=md.updatedAt;core=cleanState(core);if(!core)throw 0;S=core;
       try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
       cloud.ready=true;cloud.state='ok';route();toast('Données récupérées depuis ton compte');return;
     }
@@ -1389,7 +1436,7 @@ function stopScan(){
 }
 function loadZX(ok,fail){
   if(window.ZXing)return ok();
-  var el=document.createElement('script');el.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';el.onload=ok;el.onerror=fail;document.head.appendChild(el);
+  var el=document.createElement('script');el.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';el.integrity='sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB';el.crossOrigin='anonymous';el.onload=ok;el.onerror=fail;document.head.appendChild(el);
 }
 function drawScan(msg){
   openSheet('<div class="row sb"><h2>Scanner un code-barres</h2><button class="btn sm" data-a="scanback">Retour</button></div>'+
@@ -1648,7 +1695,8 @@ function openSettings(){
 }
 
 /* ---------- Rendu ---------- */
-function render(){
+function render(){try{renderInner()}catch(e){try{console.error(e)}catch(_){}app.innerHTML='<div class="ob"><section class="card"><h2>Une erreur est survenue</h2><p class="muted small">Les données de cet appareil semblent abîmées. Tu peux les exporter avant de les effacer.</p><button class="btn" data-a="rescue">Copier mes données</button><button class="btn" data-a="reset2">Tout effacer et recommencer</button><textarea id="xfer" rows="4" style="width:100%"></textarea></section></div>'}}
+function renderInner(){
   if(!S.profile){renderOnboarding();return}
   if(ob.acct&&!sb.user){renderAccountStep();return}
   document.body.classList.remove('onb');$('#tabs').style.display='';
@@ -1754,11 +1802,12 @@ document.addEventListener('click',function(ev){
   else if(a==='skipacct'){ob.acct=false;render();return}
   else if(a==='export'){var j=JSON.stringify(S);$('#xfer').value=j;try{navigator.clipboard.writeText(j).then(function(){toast('Copié dans le presse-papiers')},function(){toast('Sélectionne le texte et copie-le')})}catch(e){toast('Sélectionne le texte et copie-le')}}
   else if(a==='import'){
-    try{var o=JSON.parse($('#xfer').value);if(!o||!o.profile||!o.days)throw 0;S=o;save();closeSheet();view=todayK();render();toast('Données importées')}catch(e){toast('Données invalides')}
+    try{if($('#xfer').value.length>5000000)throw 0;var o=cleanState(JSON.parse($('#xfer').value));if(!o||!o.profile||!Object.keys(o.days).length&&!o.profile)throw 0;S=o;save();closeSheet();view=todayK();render();toast('Données importées')}catch(e){toast('Données invalides')}
   }
   else if(a==='reset'){
     el.dataset.a='reset2';el.textContent='Confirmer : tout effacer définitivement';
   }
+  else if(a==='rescue'){var tx=$('#xfer');if(tx){try{tx.value=localStorage.getItem(KEY)||''}catch(e){}}}
   else if(a==='reset2'){S={v:1,profile:null,days:{},favs:[]};save();closeSheet();location.hash='';render()}
 });
 document.addEventListener('change',function(ev){
