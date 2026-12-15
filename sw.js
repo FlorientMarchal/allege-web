@@ -1,5 +1,5 @@
 // Cache-first pour que l'app fonctionne hors ligne.
-var CACHE = 'allege-v9';
+var CACHE = 'allege-v10';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
