@@ -205,6 +205,14 @@ svg.chart text.gdl{fill:var(--prot);font-weight:700}
 .src{font-size:13px}
 .src a{display:block;overflow-wrap:anywhere}
 .ob{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+/* --- Simplicité --- */
+.z0{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font:700 11px/1.5 var(--font);vertical-align:2px}
+.list li{display:flex;align-items:center;gap:8px}.list li>.rowbtn{flex:1;min-width:0}
+.list li>.plus{width:40px;height:40px;font-size:24px;border:0}
+.list li>.plus:active{background:var(--accent);color:#fff}
+.tundo{margin-left:10px;border:0;background:var(--accent-soft);color:var(--accent);font-weight:700;border-radius:99px;padding:6px 12px;min-height:32px}
+#toast.show{pointer-events:auto}
+.tip{font-size:14px}
 /* --- Mouvement et finitions --- */
 :root{--r:20px}
 .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 28px rgba(0,0,0,.05)}
@@ -747,14 +755,20 @@ function tot(k){var e=gd(k).entries,kc=0,p=0;e.forEach(function(x){kc+=x.kcal;p+
 /* ---------- Points Allège ----------
    1 point = 50 kcal « équivalentes » : énergie de l'étiquette, corrigée de l'effet thermique des aliments
    (Westerterp 2004) par rapport à un repas moyen, et de l'absorption réelle des amandes (Novotny 2012).
-   La satiété est une note 1-5 distincte, qui n'entre pas dans les points. */
+   La satiété est une note 1-5 distincte, qui n'entre pas dans les points.
+   Fruits et légumes frais : 0 point (comme chez WW). Leurs calories restent comptées dans les kcal et les repères santé. */
 var TEF={p:0.25,c:0.075,f:0.015,al:0.20},TEF_REF=0.08;
 function macros(e){
   var p=e.p||0,al=e.al||0,fib=e.fib||0,c=e.c,f=e.f;
   if(c==null||f==null){var rem=Math.max(0,e.kcal-4*p-7*al-2*fib);c=rem*0.5/4;f=rem*0.5/9}
   return{p:p,c:c,f:f,fib:fib,al:al};
 }
+function zeroPt(e){
+  var f=Number.isInteger(e.fid)?FOODS[e.fid]:null;
+  return !!(f&&String(f.fl).indexOf('F')>-1&&!/Ratatouille|Velouté|Poêlée/.test(f.name));
+}
 function cost(e){
+  if(zeroPt(e))return 0;
   var m=macros(e),tef=4*m.p*TEF.p+4*m.c*TEF.c+9*m.f*TEF.f+7*m.al*TEF.al;
   return Math.max(0,(e.me||1)*((1+TEF_REF)*e.kcal-tef));
 }
@@ -1124,6 +1138,7 @@ function winStats(endK,n){
 var view=todayK(),tab='aujourdhui',addS=null,addList=[],TABS=['aujourdhui','recettes','suivi','methode','preuves'];
 var app=$('#app');
 
+function toastUndo(m,fn){var t=$('#toast');t.textContent=m+' ';var b=document.createElement('button');b.type='button';b.className='tundo';b.textContent='Annuler';b.onclick=function(){t.classList.remove('show');fn()};t.appendChild(b);t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},4200)}
 function toast(m,ms){var t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},ms||1800)}
 function openSheet(h){stopScan();$('#sheet').innerHTML=h;$('#sheetwrap').classList.add('open')}
 function closeSheet(){stopScan();$('#sheetwrap').classList.remove('open');$('#sheet').innerHTML='';addS=null;editS=null}
@@ -1296,8 +1311,6 @@ function renderToday(){
    '<div class="stat"><b style="color:var(--prot)">'+f0(t.p)+' / '+f0(pl.pt)+' g</b><span>Protéines</span></div><div class="bar" role="img" aria-label="Protéines '+f0(t.p)+' sur '+f0(pl.pt)+' grammes"><i style="width:'+Math.min(100,t.p/pl.pt*100)+'%"></i></div>'+
    (sm!=null?'<div class="stat"><b><span class="dots" role="img" aria-label="Satiété '+f1(sm)+' sur 5">'+dots(sm)+'</span> '+f1(sm)+' / 5</b><span>Satiété moyenne du jour</span></div>':'')+'</div></div>'+
    '<div class="tip'+(tip.w?' warn':'')+'">'+esc(tip.m)+'</div></section>';
-  if(isToday)h+=streakHTML(k);
-  h+=victoriesHTML(k,pl);
   if(canRepeat)h+='<button class="btn block" data-a="repeat">Répéter les repas d’hier</button>';
   MEALS.forEach(function(m){
     var es=d.entries.filter(function(e){return mealOf(e)===m.id}),mp=0,mk=0;es.forEach(function(e){mp+=pts(e);mk+=e.kcal});
@@ -1308,7 +1321,7 @@ function renderToday(){
     }
     h+='</section>';
   });
-  h+=waterHTML(k)+macroHTML(k);
+  h+=(isToday?streakHTML(k):'')+victoriesHTML(k,pl)+waterHTML(k)+macroHTML(k);
   h+='<section class="card"><h2>Suivi du jour</h2><div class="grid2">'+
    '<div class="tile"><label for="inW">Poids (kg)</label><input id="inW" type="text" inputmode="decimal" value="'+(d.weight?String(d.weight).replace('.',','):'')+'" placeholder="–"><span class="mt small muted">Le matin, à jeun</span></div>'+
    '<div class="tile"><label for="inS">Pas</label><input id="inS" type="number" inputmode="numeric" value="'+(d.steps||'')+'" placeholder="–"><span class="small muted">Cible '+f0(pl.sg)+'</span></div>'+
@@ -1357,15 +1370,17 @@ function recentFoods(){
   for(var i=0;i<21;i++){gd(addDays(todayK(),-i)).entries.forEach(function(e){if(e.fid==null||!FOODS[e.fid]||foodHidden(FOODS[e.fid]))return;var m=map[e.fid]||(map[e.fid]={id:e.fid,n:0,g:e.g});m.n++})}
   return Object.keys(map).map(function(k){return map[k]}).sort(function(a,b){return b.n-a.n}).slice(0,6);
 }
+function defG(f){var rf=recentFoods().filter(function(m){return m.id===f.id})[0];return rf?rf.g:(f.u[0]?f.u[0][1]:100)}
 function foodRow(f,sub){
-  return '<li><button class="rowbtn" data-a="food" data-id="'+f.id+'"><span class="fe" aria-hidden="true">'+emoOf(f)+'</span><span class="grow"><span class="nm">'+esc(f.name)+'</span><span class="mt">'+sub+'</span></span><span class="plus" aria-hidden="true">+</span></button></li>';
+  var g=defG(f),u=f.u[0]&&f.u[0][1]===g?f.u[0][0]:f0(g)+' g';
+  return '<li><button class="rowbtn" data-a="food" data-id="'+f.id+'"><span class="fe" aria-hidden="true">'+emoOf(f)+'</span><span class="grow"><span class="nm">'+esc(f.name)+(String(f.fl).indexOf('F')>-1&&!/Ratatouille|Velouté|Poêlée/.test(f.name)?' <span class="z0">0 pt</span>':'')+'</span><span class="mt">'+sub+'</span></span></button><button class="plus" data-a="quick" data-id="'+f.id+'" data-g="'+g+'" aria-label="Ajouter '+esc(f.name)+' ('+esc(u)+')">+</button></li>';
 }
 function foodsListHTML(){
   var q=norm(addS.q.trim()),words=q?q.split(/\s+/):[],out='';
   var list=FOODS.filter(function(f){if(foodHidden(f))return false;var n=norm(f.name);return words.every(function(w){return n.indexOf(w)>-1})});
   if(!q){
     var r=recentFoods();
-    if(r.length)out+='<div class="sechead">Récents</div><ul class="list">'+r.map(function(m){var f=FOODS[m.id];return '<li><button class="rowbtn" data-a="food" data-id="'+f.id+'"><span class="fe" aria-hidden="true">'+emoOf(f)+'</span><span class="grow"><span class="nm">'+esc(f.name)+'</span><span class="mt">'+f0(m.g)+' g · '+f0(f.kcal*m.g/100)+' kcal · touche + pour l’ajouter tel quel</span></span></button><button class="plus" style="border:0" data-a="quick" data-id="'+f.id+'" data-g="'+m.g+'" aria-label="Ajouter '+esc(f.name)+' '+f0(m.g)+' g">+</button></li>'}).join('')+'</ul>';
+    if(r.length)out+='<div class="sechead">Récents</div><ul class="list">'+r.map(function(m){var f=FOODS[m.id];return '<li><button class="rowbtn" data-a="food" data-id="'+f.id+'"><span class="fe" aria-hidden="true">'+emoOf(f)+'</span><span class="grow"><span class="nm">'+esc(f.name)+'</span><span class="mt">'+f0(m.g)+' g · '+f0(f.kcal*m.g/100)+' kcal</span></span></button><button class="plus" style="border:0" data-a="quick" data-id="'+f.id+'" data-g="'+m.g+'" aria-label="Ajouter '+esc(f.name)+' '+f0(m.g)+' g">+</button></li>'}).join('')+'</ul>';
     CATS.forEach(function(c){
       var l=list.filter(function(f){return f.cat===c});if(!l.length)return;
       out+='<div class="sechead">'+c+'</div><ul class="list">'+l.map(function(f){return foodRow(f,f0(f.kcal)+' kcal · '+f1(f.p)+' g prot. pour 100 g')}).join('')+'</ul>';
@@ -1707,7 +1722,7 @@ function renderMethod(){
   '<p>Un repas de famille ou un restaurant ne fait pas dérailler ces repères : ils se jugent sur la semaine.</p></div></details>'+
   '<details><summary>1. Les calories : '+f0(pl.target)+' kcal</summary><div><p>C’est l’écart entre ce que tu manges et ce que tu dépenses qui fait perdre du poids. Les études comparent des régimes très différents (horaires, comptage) et trouvent des résultats proches. Le meilleur est celui que tu tiens.</p><p>Vise la moyenne de la semaine plutôt que chaque jour. Un repas de fête se compense sur trois jours, sans se priver.</p></div></details>'+
   '<details><summary>Comment marchent les points</summary><div>'+
-  '<p><b>1 point ≈ 50 kcal.</b> Les points mesurent ce que chaque aliment coûte à ton bilan énergétique. Ton budget du jour est de <b>'+f0(budgetPts(pl))+' points</b>.</p>'+
+  '<p><b>Fruits et légumes frais : 0 point.</b> Pomme, brocoli, tomate… ne consomment pas ton budget : ils sont riches en eau et en fibres, donc très rassasiants, et manger plus de légumes est ce qui aide le plus à tenir. Les versions cuisinées avec du gras (ratatouille, velouté), les fruits secs, l’avocat et le maïs gardent leurs points.</p><p><b>1 point ≈ 50 kcal.</b> Les points mesurent ce que chaque aliment coûte à ton bilan énergétique. Ton budget du jour est de <b>'+f0(budgetPts(pl))+' points</b>.</p>'+
   '<p>Deux corrections viennent de mesures :</p><ul>'+
   '<li><b>Effet thermique.</b> Digérer les aliments dépense de l’énergie : environ 25 % de l’énergie des protéines, 7,5 % des glucides, 1,5 % des lipides et 20 % de l’alcool. Un repas riche en protéines coûte donc un peu moins, environ 0,7 kcal par gramme de protéines.</li>'+
   '<li><b>Absorption.</b> Les amandes entières apportent environ 23 % d’énergie de moins que ce que prévoit l’étiquette.</li></ul>'+
@@ -1884,7 +1899,7 @@ document.addEventListener('click',function(ev){
   else if(a==='recfast'){recF.fast=!recF.fast;render()}
   else if(a==='recadd'){var rd=ed(k);recEntries(recS.r,recS.x).forEach(function(e){var o=cleanE(e);o.id=uid();o.meal=recS.meal;rd.entries.push(o);anim.added[o.id]=1});buzz();S.recipesAdded=(S.recipesAdded||0)+1;var rm=recS.meal;save();closeSheet();if(tab!=='aujourdhui')location.hash='aujourdhui';else render();toast('Recette ajoutée '+mealDat(rm)+'. Bon appétit !')}
   else if(a==='chalnext'){S.chal.i=(S.chal.i+1)%CHALS.length;save();render()}
-  else if(a==='quick'){var qf=FOODS[+el.dataset.id];pushE(foodEntry(qf,+el.dataset.g));addS.n++;toast(qf.name+' · '+f0(+el.dataset.g)+' g ajouté');var db=document.querySelector('#sheet .btn.primary[data-a=close]');if(db)db.textContent='Terminé ('+addS.n+')'}
+  else if(a==='quick'){var qf=FOODS[+el.dataset.id];pushE(foodEntry(qf,+el.dataset.g));addS.n++;var qa=ed(view).entries,qid=qa[qa.length-1].id;toastUndo('Ajouté : '+qf.name+'.',function(){var ea=ed(view).entries;ed(view).entries=ea.filter(function(x){return x.id!==qid});addS.n=Math.max(0,addS.n-1);save();render();var d2=document.querySelector('#sheet .btn.primary[data-a=close]');if(d2)d2.textContent=addS.n?'Terminé ('+addS.n+')':'Terminé'});var db=document.querySelector('#sheet .btn.primary[data-a=close]');if(db)db.textContent='Terminé ('+addS.n+')'}
   else if(a==='water'){var dw=ed(k);dw.water=Math.max(0,(dw.water||0)+(+el.dataset.v));save();render()}
   else if(a==='fvplus'||a==='fvminus'){var fd=ed(k);fd.fvx=Math.max(0,(fd.fvx||0)+(a==='fvplus'?1:-1));save();render()}
   else if(a==='savewaist'){var wv=num($('#inWaist').value);if(wv==null||wv<40||wv>250){toast('Entre un tour de taille entre 40 et 250 cm');return}ed(todayK()).waist=Math.round(wv*10)/10;save();render();toast('Tour de taille enregistré')}
