@@ -1,0 +1,16 @@
+{
+  "name": "Allège",
+  "short_name": "Allège",
+  "description": "Perdre du poids avec peu de temps : calories, protéines, pesée et deux séances par semaine.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EDF2EF",
+  "theme_color": "#14715B",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
