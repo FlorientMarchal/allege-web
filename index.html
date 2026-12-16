@@ -635,6 +635,7 @@ function cleanState(o){
   r.badges={};if(o.badges&&typeof o.badges==='object')Object.keys(o.badges).slice(0,60).forEach(function(k){if(/^[a-z0-9]{2,12}$/.test(k)&&cDate(o.badges[k]))r.badges[k]=o.badges[k]});
   r.chDone={};if(o.chDone&&typeof o.chDone==='object')Object.keys(o.chDone).slice(0,200).forEach(function(k){if(cDate(k))r.chDone[k]=1});
   if(o.chal&&typeof o.chal==='object'&&cDate(o.chal.wk))r.chal={wk:o.chal.wk,i:cNum(o.chal.i,0,50,0)};
+  r.fixes={};if(o.fixes&&typeof o.fixes==='object')Object.keys(o.fixes).slice(0,500).forEach(function(k){var x=o.fixes[k];if(/^\d{6,14}$/.test(k)&&x&&typeof x==='object')r.fixes[k]={kcal:cNum(x.kcal,0,950,0),p:cNum(x.p,0,100,0),c:cNum(x.c,0,100,0),f:cNum(x.f,0,100,0),fib:cNum(x.fib,0,100,0)}});
   r.recipesAdded=cNum(o.recipesAdded,0,100000,0);r.badgesInit=o.badgesInit?1:0;r.updatedAt=cNum(o.updatedAt,0,4102444800000,0);
   return r;
 }
@@ -1408,7 +1409,47 @@ function offFood(pr){
   var hp=0;
   if(k>0){var fk=9*f/k,sk=4*sug/k,ck=4*carb/k;hp=((fk>0.25&&na>=0.30)||(fk>0.20&&sk>0.20)||(ck>0.40&&na>=0.20))?1:0}
   var nova=(+pr.nova_group>=1&&+pr.nova_group<=4)?+pr.nova_group:null;
-  return{id:'off',name:name+(brand?' ('+brand+')':''),cat:'',fl:hp?'H':'',kcal:k,p:p,c:carb,f:f,fib:fib,nova:nova,u:sv>0?[['1 portion',Math.round(sv*10)/10]]:[],al:al,ns:/^[a-e]$/i.test(pr.nutriscore_grade||'')?String(pr.nutriscore_grade).toUpperCase():null};
+  return{id:'off',code:String(pr.code||'').replace(/\D/g,''),name:name+(brand?' ('+brand+')':''),cat:'',fl:hp?'H':'',kcal:k,p:p,c:carb,f:f,fib:fib,nova:nova,u:sv>0?[['1 portion',Math.round(sv*10)/10]]:[],al:al,ns:/^[a-e]$/i.test(pr.nutriscore_grade||'')?String(pr.nutriscore_grade).toUpperCase():null};
+}
+/* ---------- Valeurs nutritionnelles corrigées par l'utilisateur, mémorisées par code-barres ---------- */
+function fixOf(code){return(code&&S.fixes&&Object.prototype.hasOwnProperty.call(S.fixes,code))?S.fixes[code]:null}
+function fixedOff(f){
+  var o=f.orig||f,x=fixOf(o.code);if(!x)return o;
+  return Object.assign({},o,{orig:o,fixed:true,kcal:x.kcal,p:x.p,c:x.c,f:x.f,fib:x.fib});
+}
+function fixedProd(p){
+  var o=p.orig||p,x=fixOf(o.code);if(!x)return o;
+  return Object.assign({},o,{orig:o,fixed:true,k100:x.kcal,p100:x.p,c100:x.c,f100:x.f,fib100:x.fib});
+}
+function fixBtn(fixed){return(fixed?'<div class="small" style="color:var(--accent);font-weight:600">✓ Valeurs corrigées par toi</div>':'')+'<button type="button" class="btn block" data-a="fixopen">✏️ '+(fixed?'Modifier mes valeurs':'Les valeurs sont fausses ? Les modifier')+'</button>'}
+var fixS=null;
+function openFix(){
+  var inScan=!(addS&&addS.view==='detail'&&addS.f&&addS.f.id==='off'&&$('#dG')),v,code,name,fixed;
+  if($('#scG')){inScan=true}
+  if(inScan){var p=scan.prod;code=p.code;name=p.name;fixed=p.fixed;
+    var c=p.c100!=null?p.c100:Math.max(0,(p.k100-4*p.p100-9*(p.f100||0)-7*p.al100-2*p.fib100)/4);
+    v={kcal:p.k100,p:p.p100,c:c,f:p.f100||0,fib:p.fib100};fixS={code:code,scan:true,g:scanGrams()};
+  }else{var fd=addS.f;code=fd.code;name=fd.name;fixed=fd.fixed;v={kcal:fd.kcal,p:fd.p,c:fd.c,f:fd.f,fib:fd.fib};fixS={code:code,scan:false,g:num($('#dG').value)}}
+  if(!/^\d{6,14}$/.test(code)){toast('Ce produit n’a pas de code-barres : utilise l’onglet Manuel');return}
+  function fld(id,l,val){return '<div class="field"><label for="fx_'+id+'">'+l+'</label><input id="fx_'+id+'" type="text" inputmode="decimal" value="'+String(Math.round(val*10)/10).replace('.',',')+'"></div>'}
+  openSheet('<div class="row sb"><h2>Modifier les valeurs</h2><button class="btn sm" data-a="fixback">Retour</button></div>'+
+   '<div><b>'+esc(name)+'</b><div class="small muted">Valeurs <b>pour 100 g</b>. Elles seront reprises à chaque fois que tu scannes ou cherches ce produit.</div></div>'+
+   fld('kcal','Calories (kcal)',v.kcal)+'<div class="grid2">'+fld('f','Lipides / matières grasses (g)',v.f)+fld('c','Glucides (g)',v.c)+fld('p','Protéines (g)',v.p)+fld('fib','Fibres (g)',v.fib)+'</div>'+
+   '<div id="fxErr" class="banner" hidden role="alert"></div>'+
+   '<button class="btn primary block" data-a="fixsave">Enregistrer</button>'+
+   (fixed?'<button class="btn block" data-a="fixreset">Remettre les valeurs d’origine</button>':''));
+}
+function fixShow(){
+  if(fixS.scan){scan.prod=fixedProd(scan.prod);var fav=scan.fav;showProduct();if(fixS.g>0){$('#scG').value=fixS.g;updateScanPrev()}if(fav)document.querySelector('#sheet [data-a=scanfav]').setAttribute('aria-pressed','true')}
+  else{addS.f=fixedOff(addS.f);if(addS.off)addS.off=addS.off.map(fixedOff);if(fixS.g>0)addS.g=fixS.g;drawAdd()}
+}
+function saveFix(){
+  var v={},bad=null,lim={kcal:950,p:100,c:100,f:100,fib:100};
+  Object.keys(lim).forEach(function(k){var raw=$('#fx_'+k).value.trim(),n=raw===''?0:num(raw);if(n==null||n<0||n>lim[k])bad=k==='kcal'?'Les calories doivent être entre 0 et 950 pour 100 g.':'Chaque valeur en grammes doit être entre 0 et 100.';v[k]=n});
+  if(!bad&&$('#fx_kcal').value.trim()==='')bad='Indique les calories pour 100 g.';
+  if(!bad&&v.p+v.c+v.f+v.fib>105)bad='Le total lipides + glucides + protéines + fibres dépasse 100 g. Vérifie les valeurs.';
+  if(bad){var b=$('#fxErr');b.hidden=false;b.textContent=bad;return}
+  (S.fixes=S.fixes||{})[fixS.code]=v;save();fixShow();toast('Valeurs enregistrées');
 }
 function offKey(){return norm(addS.q.trim())}
 function offHTML(){
@@ -1416,8 +1457,8 @@ function offHTML(){
   if(!c||c.loading)return h+'<p class="muted small">Recherche en cours…</p>';
   if(c.err)return h+'<p class="muted small">'+esc(c.err)+' <button class="lnk" data-a="offretry">Réessayer</button></p>';
   if(!c.items.length)return h+'<p class="muted small">Aucun produit trouvé en ligne.</p>';
-  addS.off=c.items;
-  return h+'<ul class="list">'+c.items.map(function(f,i){return '<li><button class="rowbtn" data-a="offfood" data-i="'+i+'"><span class="grow"><span class="nm">'+esc(f.name)+'</span><span class="mt">'+f0(f.kcal)+' kcal · '+f1(f.p)+' g prot. pour 100 g'+(f.ns?' · Nutri-Score '+f.ns:'')+'</span></span><span class="plus" aria-hidden="true">+</span></button></li>'}).join('')+'</ul><p class="muted small">Source : Open Food Facts, base collaborative : vérifie sur l’emballage. Ce que tu tapes est envoyé à ce service.</p>';
+  addS.off=c.items.map(fixedOff);
+  return h+'<ul class="list">'+addS.off.map(function(f,i){return '<li><button class="rowbtn" data-a="offfood" data-i="'+i+'"><span class="grow"><span class="nm">'+esc(f.name)+'</span><span class="mt">'+f0(f.kcal)+' kcal · '+f1(f.p)+' g prot. pour 100 g'+(f.ns?' · Nutri-Score '+f.ns:'')+'</span></span><span class="plus" aria-hidden="true">+</span></button></li>'}).join('')+'</ul><p class="muted small">Source : Open Food Facts, base collaborative : vérifie sur l’emballage. Ce que tu tapes est envoyé à ce service.</p>';
 }
 function offRefresh(k){if(addS&&addS.view==='list'&&addS.tab==='foods'&&offKey()===k){var b=$('#offBox');if(b)b.innerHTML=offHTML()}}
 function offFetch(k,raw){
@@ -1471,7 +1512,7 @@ function drawAdd(){
      '<div class="qty"><button class="stp" data-a="gstep" data-v="-1" aria-label="Moins">−</button><label class="qin"><input id="dG" type="text" inputmode="decimal" value="'+String(Math.round(s.g*10)/10).replace('.',',')+'" aria-label="Quantité en grammes"><span>g</span></label><button class="stp" data-a="gstep" data-v="1" aria-label="Plus">+</button></div>'+
      '<div class="chips">'+f.u.map(function(u){return '<button class="chip" data-a="gset" data-v="'+u[1]+'">'+esc(u[0])+' ('+u[1]+' g)</button>'}).join('')+[50,100,150,200].filter(function(g){return !f.u.some(function(u){return u[1]===g})}).map(function(g){return '<button class="chip" data-a="gset" data-v="'+g+'">'+g+' g</button>'}).join('')+'</div>'+
      '<div id="dPrev" class="pvbox"></div>'+
-     '<button class="btn primary block" data-a="addfood">Ajouter '+esc(mealDat(s.meal))+'</button>';
+     '<button class="btn primary block" data-a="addfood">Ajouter '+esc(mealDat(s.meal))+'</button>'+(f.id==='off'&&f.code?fixBtn(f.fixed):'');
     openSheet(h);updateDetail();return;
   }
   if(s.view==='combo'){
@@ -1614,12 +1655,12 @@ function lookup(code){
       hp=((fk>0.25&&na>=0.30)||(fk>0.20&&sk>0.20)||(ck>0.40&&na>=0.20))?1:0;
     }
     scan.prod={code:code,name:(pr.product_name_fr||pr.product_name||'Produit '+code)+(brand?' ('+brand+')':''),k100:k,p100:p100,f100:f100,fib100:fib,al100:al,nova:(+pr.nova_group>=1&&+pr.nova_group<=4)?+pr.nova_group:null,hp:hp,serv:sv>0?sv:null,ns:/^[a-e]$/i.test(pr.nutriscore_grade||'')?String(pr.nutriscore_grade).toUpperCase():null,sug:n['sugars_100g']!=null?sug:null,salt:n['salt_100g']!=null?+n['salt_100g']:(n['sodium_100g']!=null?+n['sodium_100g']*2.5:null)};
-    scan.fav=false;scan.lock=false;showProduct();
+    scan.prod=fixedProd(scan.prod);scan.fav=false;scan.lock=false;showProduct();
   }).catch(function(){notFound(code,'Impossible de joindre Open Food Facts. Vérifie ta connexion.')});
 }
 function prodEntry(g){
   var p=scan.prod,x=g/100,e={name:p.name+' – '+f0(g)+' g',kcal:p.k100*x,p:p.p100*x,g:g,fib:p.fib100*x,al:p.al100*x,nova:p.nova,hp:p.hp};
-  if(p.f100!=null){var c100=Math.max(0,(p.k100-4*p.p100-9*p.f100-7*p.al100-2*p.fib100)/4);e.f=p.f100*x;e.c=c100*x}
+  if(p.f100!=null){var c100=p.c100!=null?p.c100:Math.max(0,(p.k100-4*p.p100-9*p.f100-7*p.al100-2*p.fib100)/4);e.f=p.f100*x;e.c=c100*x}
   return e;
 }
 function scanGrams(){return num($('#scG').value)||0}
@@ -1638,7 +1679,7 @@ function showProduct(){
    '<div id="scPrev" class="tip"></div>'+
    '<button class="toggle" data-a="scanfav" aria-pressed="false">Enregistrer dans mes repas</button>'+
    '<button class="btn primary block" data-a="scanadd">Ajouter à ma journée</button>'+
-   '<p class="muted small">Vérifie les valeurs sur l’emballage : la base est collaborative.</p>');
+   fixBtn(p.fixed));
   updateScanPrev();
 }
 
@@ -1845,6 +1886,10 @@ document.addEventListener('click',function(ev){
   else if(a==='addback'){addS.view='list';drawAdd()}
   else if(a==='food'){var ff=FOODS[+el.dataset.id],rf=recentFoods().filter(function(m){return m.id===ff.id})[0];addS.f=ff;addS.g=rf?rf.g:(ff.u[0]?ff.u[0][1]:100);addS.view='detail';drawAdd()}
   else if(a==='offfood'){var of=addS.off&&addS.off[+el.dataset.i];if(of){addS.f=of;addS.g=of.u[0]?of.u[0][1]:100;addS.view='detail';drawAdd()}}
+  else if(a==='fixopen'){openFix()}
+  else if(a==='fixback'){fixShow()}
+  else if(a==='fixsave'){saveFix()}
+  else if(a==='fixreset'){delete S.fixes[fixS.code];save();fixShow();toast('Valeurs d’origine remises')}
   else if(a==='offretry'){var ok=offKey();delete OFFC[ok];offFetch(ok,addS.q.trim());offRefresh(ok)}
   else if(a==='gstep'){var cg=num($('#dG').value)||addS.g,st=stepOf(addS.f);$('#dG').value=String(Math.max(1,Math.round((cg+(+el.dataset.v)*st)*10)/10)).replace('.',',');updateDetail()}
   else if(a==='gset'){$('#dG').value=el.dataset.v;updateDetail()}
