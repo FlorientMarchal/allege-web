@@ -206,6 +206,9 @@ svg.chart text.gdl{fill:var(--prot);font-weight:700}
 .src a{display:block;overflow-wrap:anywhere}
 .ob{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 /* --- Simplicité --- */
+.scanbtn{display:flex;align-items:center;justify-content:center;gap:10px}
+.phrase{display:flex;flex-direction:column;gap:12px}
+.phrase .grow{display:flex;flex-direction:column;min-width:0}
 .z0{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font:700 11px/1.5 var(--font);vertical-align:2px}
 .list li{display:flex;align-items:center;gap:8px}.list li>.rowbtn{flex:1;min-width:0}
 .list li>.plus{width:40px;height:40px;font-size:24px;border:0}
@@ -1376,7 +1379,58 @@ function foodRow(f,sub){
   var g=defG(f),u=f.u[0]&&f.u[0][1]===g?f.u[0][0]:f0(g)+' g';
   return '<li><button class="rowbtn" data-a="food" data-id="'+f.id+'"><span class="fe" aria-hidden="true">'+emoOf(f)+'</span><span class="grow"><span class="nm">'+esc(f.name)+(String(f.fl).indexOf('F')>-1&&!/Ratatouille|Velouté|Poêlée/.test(f.name)?' <span class="z0">0 pt</span>':'')+'</span><span class="mt">'+sub+'</span></span></button><button class="plus" data-a="quick" data-id="'+f.id+'" data-g="'+g+'" aria-label="Ajouter '+esc(f.name)+' ('+esc(u)+')">+</button></li>';
 }
+/* ---------- Ajout d'un repas entier en une phrase : « 2 œufs, 100 g de riz, une pomme » ---------- */
+var NUMW={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6};
+function phraseParts(q){return q.split(/\s*(?:,(?!\d)|;|\+|\n|\set\s)\s*/).map(function(x){return x.trim()}).filter(Boolean)}
+function isPhrase(q){return phraseParts(q).length>1||/^\s*(\d|(un|une|deux|trois|quatre|cinq|six)\s)/i.test(q)}
+function sing(w){return w.length>3?w.replace(/[sx]$/,''):w}
+function matchFood(txt){
+  var ws=norm(txt).split(/[^a-z0-9%]+/).filter(function(w){return w&&!/^(de|du|des|d|la|le|les|l|au|aux|a)$/.test(w)}).map(sing);
+  if(!ws.length)return null;
+  var best=null,bs=0;
+  FOODS.forEach(function(f){
+    if(foodHidden(f))return;
+    var nw=norm(f.name).split(/[^a-z0-9%]+/).filter(Boolean).map(sing),sc=0;
+    for(var i=0;i<ws.length;i++){
+      var j=nw.indexOf(ws[i]);
+      if(j>-1)sc+=j===0?10:5;
+      else if(ws[i].length>=3&&nw.some(function(x){return x.indexOf(ws[i])===0}))sc+=2;
+      else return;
+    }
+    if(nw.join(' ')===ws.join(' '))sc+=20;
+    if(sc>bs){bs=sc;best=f}
+  });
+  return best;
+}
+function parsePhrase(q){
+  return phraseParts(q).slice(0,15).map(function(part){
+    var t=part,n=null,unit=null,m=t.match(/^(\d+(?:[.,]\d+)?)\s*(?:(g|gr|grammes?|ml)(?![a-zà-ÿ]))?\s*/i);
+    if(m){n=num(m[1]);unit=m[2]||null;t=t.slice(m[0].length)}
+    else{m=t.match(/^(un|une|deux|trois|quatre|cinq|six)\s+/i);if(m){n=NUMW[m[1].toLowerCase()];t=t.slice(m[0].length)}}
+    t=t.replace(/^(de |du |des |d['’])/i,'');
+    var f=matchFood(t),g=0;
+    if(f)g=unit?n:n!=null?n*(f.u[0]?f.u[0][1]:100):defG(f);
+    return{txt:part,f:f,g:Math.min(3000,g)};
+  });
+}
+function phraseHTML(){
+  var it=parsePhrase(addS.q),ok=it.filter(function(x){return x.f&&x.g>0});
+  if(!ok.length)return '';
+  return '<div class="phrase"><div class="sechead" style="margin-top:0">J’ai compris</div><ul class="list">'+it.map(function(x){
+    if(!x.f||!(x.g>0))return '<li><span class="fe" aria-hidden="true">❓</span><span class="grow"><span class="nm">'+esc(x.txt)+'</span><span class="mt">Pas trouvé : ne sera pas ajouté</span></span></li>';
+    var e=foodEntry(x.f,x.g);
+    return '<li><span class="fe" aria-hidden="true">'+emoOf(x.f)+'</span><span class="grow"><span class="nm">'+esc(x.f.name)+'</span><span class="mt">'+f0(x.g)+' g · '+(usePts()?pts(e)+(pts(e)>1?' pts':' pt')+' · ':'')+f0(e.kcal)+' kcal</span></span></li>';
+  }).join('')+'</ul><button class="btn primary block" data-a="phraseadd">Ajouter '+(ok.length>1?'les '+ok.length+' aliments':'cet aliment')+'</button></div>';
+}
+function phraseAdd(){
+  var ok=parsePhrase(addS.q).filter(function(x){return x.f&&x.g>0});if(!ok.length)return;
+  var ids=[];
+  ok.forEach(function(x){pushE(foodEntry(x.f,x.g));var a=ed(view).entries;ids.push(a[a.length-1].id)});
+  addS.n+=ok.length;addS.q='';drawAdd();
+  toastUndo(ok.length>1?ok.length+' aliments ajoutés.':'Ajouté : '+ok[0].f.name+'.',function(){var d=ed(view);d.entries=d.entries.filter(function(x){return ids.indexOf(x.id)<0});addS.n=Math.max(0,addS.n-ids.length);save();render();var b=document.querySelector('#sheet .btn.primary[data-a=close]');if(b)b.textContent=addS.n?'Terminé ('+addS.n+')':'Terminé'});
+}
 function foodsListHTML(){
+  if(addS.q.trim()&&isPhrase(addS.q)){var ph=phraseHTML();if(ph)return ph}
   var q=norm(addS.q.trim()),words=q?q.split(/\s+/):[],out='';
   var list=FOODS.filter(function(f){if(foodHidden(f))return false;var n=norm(f.name);return words.every(function(w){return n.indexOf(w)>-1})});
   if(!q){
@@ -1389,6 +1443,7 @@ function foodsListHTML(){
     return out;
   }
   out=list.length?'<ul class="list">'+list.slice(0,60).map(function(f){return foodRow(f,esc(f.cat)+' · '+f0(f.kcal)+' kcal pour 100 g')}).join('')+'</ul>':'<p class="muted small">Aucun aliment dans ma base pour « '+esc(addS.q.trim())+' ».'+(q.length<3?' Tape au moins 3 lettres pour chercher les produits en ligne.':'')+'</p>';
+  if(!list.length)out+='<button class="btn block" data-a="tomanual">✏️ Créer « '+esc(addS.q.trim())+' » à la main</button>';
   if(q.length>=3)out+='<div id="offBox">'+offHTML()+'</div>';
   return out;
 }
@@ -1472,7 +1527,7 @@ function offFetch(k,raw){
 function offSchedule(){
   clearTimeout(offTimer);
   if(!addS||addS.tab!=='foods'||addS.view!=='list')return;
-  var k=offKey();if(k.length<3)return;
+  var k=offKey();if(k.length<3||isPhrase(addS.q)&&phraseHTML())return;
   var c=OFFC[k];if(c&&!c.err&&!c.loading)return;
   var raw=addS.q.trim();
   offTimer=setTimeout(function(){offFetch(k,raw)},650);
@@ -1529,7 +1584,8 @@ function drawAdd(){
   h+='<div class="row sb"><h2>Ajouter</h2><button class="btn sm primary" data-a="close">Terminé'+(s.n?' ('+s.n+')':'')+'</button></div>'+mealSeg()+
    '<div class="seg" role="group" aria-label="Type de saisie"><button data-a="addtab" data-v="foods" aria-pressed="'+(s.tab==='foods')+'">Aliments</button><button data-a="addtab" data-v="meals" aria-pressed="'+(s.tab==='meals')+'">Repas</button><button data-a="addtab" data-v="manual" aria-pressed="'+(s.tab==='manual')+'">Manuel</button></div>';
   if(s.tab!=='manual'){
-    h+='<div class="row"><input id="addQ" type="search" placeholder="'+(s.tab==='meals'?'Rechercher un repas':'Rechercher un aliment')+'" value="'+esc(s.q)+'" aria-label="Rechercher"><button class="iconbtn" data-a="scan" aria-label="Scanner un code-barres" style="flex:none;width:46px;height:46px;border-radius:12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></svg></button></div>'+
+    h+='<input id="addQ" type="search" enterkeyhint="search" placeholder="'+(s.tab==='meals'?'Rechercher un repas':'Pomme… ou « 2 œufs, pain, banane »')+'" value="'+esc(s.q)+'" aria-label="Rechercher">'+
+     (s.tab==='foods'?'<button class="btn block scanbtn" data-a="scan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></svg>Scanner un code-barres</button>':'')+
      '<div id="addList">'+addListHTML()+'</div>'+
      '<p class="muted small">Valeurs approximatives. Pour un produit emballé, scanne le code-barres ou lis l’étiquette.</p>';
   }else{
@@ -1890,6 +1946,8 @@ document.addEventListener('click',function(ev){
   else if(a==='fixback'){fixShow()}
   else if(a==='fixsave'){saveFix()}
   else if(a==='fixreset'){delete S.fixes[fixS.code];save();fixShow();toast('Valeurs d’origine remises')}
+  else if(a==='phraseadd'){phraseAdd()}
+  else if(a==='tomanual'){var tn=addS.q.trim();addS.tab='manual';drawAdd();$('#mName').value=tn}
   else if(a==='offretry'){var ok=offKey();delete OFFC[ok];offFetch(ok,addS.q.trim());offRefresh(ok)}
   else if(a==='gstep'){var cg=num($('#dG').value)||addS.g,st=stepOf(addS.f);$('#dG').value=String(Math.max(1,Math.round((cg+(+el.dataset.v)*st)*10)/10)).replace('.',',');updateDetail()}
   else if(a==='gset'){$('#dG').value=el.dataset.v;updateDetail()}
